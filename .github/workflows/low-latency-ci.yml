@@ -1,0 +1,52 @@
+name: Low-Latency Ansible CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run ansible-lint
+        run: |
+          pip install ansible-core ansible-lint
+          ansible-lint ansible/
+
+  test-cross-distro:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Rocky Linux 9
+            image: rockylinux:9
+            install_cmd: dnf install -y ansible-core python3
+          - name: Ubuntu 24.04
+            image: ubuntu:24.04
+            install_cmd: apt-get update && apt-get install -y ansible-core python3
+
+    container:
+      image: ${{ matrix.image }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ansible in Container
+        run: ${{ matrix.install_cmd }}
+
+      - name: Run Playbook (First Pass)
+        run: ansible-playbook -i localhost, -c local ansible/site.yml
+
+      - name: Verify Idempotency (Second Pass)
+        run: |
+          output=$(ansible-playbook -i localhost, -c local ansible/site.yml)
+          echo "$output"
+          echo "$output" | grep -q "changed=0"

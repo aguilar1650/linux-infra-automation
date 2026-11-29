@@ -1,0 +1,38 @@
+---
+- name: Install tuning utilities on RHEL-family systems
+  ansible.builtin.dnf:
+    name:
+      - tuned
+      - ethtool
+      - iproute
+    state: present
+  when: ansible_os_family == "RedHat"
+
+- name: Install tuning utilities on Debian-family systems
+  ansible.builtin.apt:
+    name:
+      - tuned
+      - ethtool
+      - iproute2
+    state: present
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: Deploy low-latency sysctl drop-in configuration
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-low-latency.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible - Low Latency Profile
+      {% for key, value in low_latency_sysctl_params.items() %}
+      {{ key }} = {{ value }}
+      {% endfor %}
+  notify: Reload sysctl
+
+- name: Verify sysctl file syntax
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/99-low-latency.conf
+  register: sysctl_check
+  changed_when: false
+  failed_when:
+    - sysctl_check.rc != 0
+    - "'Read-only file system' not in sysctl_check.stderr"
