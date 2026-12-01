@@ -31,8 +31,8 @@
 
 - name: Verify sysctl file syntax
   ansible.builtin.command: sysctl -p /etc/sysctl.d/99-low-latency.conf
-  register: sysctl_check
+  register: low_latency_sysctl_check
   changed_when: false
   failed_when:
-    - sysctl_check.rc != 0
-    - "'Read-only file system' not in sysctl_check.stderr"
+    - low_latency_sysctl_check.rc != 0
+    - "'Read-only file system' not in low_latency_sysctl_check.stderr"
