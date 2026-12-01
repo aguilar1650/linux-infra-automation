@@ -41,10 +41,7 @@
       {% endfor %}
   notify: Reload sysctl
 
-- name: Verify sysctl file syntax
+- name: Apply sysctl settings on non-container hosts
   ansible.builtin.command: sysctl -p /etc/sysctl.d/99-low-latency.conf
-  register: low_latency_sysctl_check
   changed_when: false
-  failed_when:
-    - low_latency_sysctl_check.rc != 0
-    - "'Read-only file system' not in low_latency_sysctl_check.stderr"
+  when: ansible_virtualization_type not in ["docker", "container", "podman"]
