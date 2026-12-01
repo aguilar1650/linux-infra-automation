@@ -5,6 +5,7 @@
       - tuned
       - ethtool
       - iproute
+      - procps-ng
     state: present
   when: ansible_os_family == "RedHat"
 
@@ -14,13 +15,24 @@
       - tuned
       - ethtool
       - iproute2
+      - procps
     state: present
     update_cache: true
   when: ansible_os_family == "Debian"
 
+- name: Ensure /etc/sysctl.d drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/sysctl.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Deploy low-latency sysctl drop-in configuration
   ansible.builtin.copy:
     dest: /etc/sysctl.d/99-low-latency.conf
+    owner: root
+    group: root
     mode: "0644"
     content: |
       # Managed by Ansible - Low Latency Profile
